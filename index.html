@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>100 дней на СВО — игра выживания</title>
+<meta name="claude:search" content="Мобильная 3D-игра в браузере: выживание 100 дней в зоне боевых действий. Стартовая страница с кнопкой «Играть» и режимом съёмки для коротких видео. Днём выбираешь действие, ночью случается событие; следишь за здоровьем, духом, провизией, боезапасом и укреплениями, сбиваешь дроны тапами. Мрачный реалистичный стиль, похоже на This War of Mine и другие игры-выживалки.">
+<style>
+:root{--ink:#e8eadf;--mut:#9aa391;--acc:#d9a441;--pnl:rgba(16,22,18,.88);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:#0b0f0c;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.p{position:fixed;left:8px;right:8px;background:var(--pnl);border-radius:14px;padding:9px 11px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#hud{top:calc(env(safe-area-inset-top,0px) + 6px)}
+#dl{display:flex;justify-content:space-between}
+#dl span{color:var(--mut)}
+#pb{height:4px;background:#2a332c;border-radius:2px;margin:6px 0 8px}
+#pf{height:100%;width:1%;background:var(--acc);border-radius:2px;transition:width .5s}
+#st{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.s small{display:block;color:var(--mut);font-size:10px;white-space:nowrap}
+.bar{height:6px;background:#2a332c;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;transition:width .4s}
+#acts{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);display:none;flex-direction:column;gap:7px}
+#log{min-height:2.8em;color:#d4d8c6}
+#ab{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+button{font:inherit;color:var(--ink);background:#1d2720;border:1px solid #3a463c;border-radius:12px;padding:11px 10px;text-align:left}
+button:active{background:#2e3d32}
+button small{display:block;color:var(--mut);font-size:11px}
+#modal{position:fixed;left:0;right:0;bottom:0;display:none;flex-direction:column;gap:9px;background:rgba(11,16,13,.95);padding:16px 14px calc(env(safe-area-inset-bottom,0px) + 14px);border-radius:18px 18px 0 0;max-height:64%;overflow:auto;touch-action:pan-y;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+#modal h2{margin:0;font-size:21px;color:var(--acc)}
+#modal p{margin:0}
+#mb{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+#tip{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 112px);text-align:center;display:none;color:#fff;text-shadow:0 1px 4px #000;font-weight:600;pointer-events:none;padding:0 12px}
+body.rec #hud,body.rec #acts,body.rec #tip{display:none!important}
+#wm{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;display:none;color:#fff;opacity:.8;font-size:13px;text-shadow:0 1px 4px #000;pointer-events:none;padding:0 12px}
+body.rec #wm{display:block}
+#land{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;pointer-events:none}
+body.land #land{display:flex}
+body.land #hud{display:none}
+#land .in{pointer-events:auto;box-sizing:border-box;width:100%;max-width:520px;max-height:100%;overflow:auto;padding:70px 18px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(to top,rgba(8,11,9,.97) 62%,rgba(8,11,9,0));display:flex;flex-direction:column;gap:10px}
+#land h1{margin:0;display:flex;align-items:flex-end;gap:12px}
+#land h1 b{font:800 92px/.85 'Avenir Next Condensed','Arial Narrow',Impact,system-ui,sans-serif;letter-spacing:-.03em;color:var(--acc)}
+#land h1 span{font-size:24px;font-weight:800;line-height:1.05;padding-bottom:4px}
+#land p{margin:0;color:#cfd4c2}
+#land small{color:var(--mut);font-size:12px}
+#go{background:var(--acc);color:#14110a;border:0;font-size:18px;font-weight:700;text-align:center;padding:15px}
+#go:active{background:#b88a30}
+#rc{text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="p"><div id="dl"></div><div id="pb"><div id="pf"></div></div><div id="st"></div></div>
+<div id="tip"></div>
+<div id="wm">Игра «100 дней» · вымышленная симуляция, не реальные кадры</div>
+<div id="acts" class="p"><div id="log"></div><div id="ab"></div></div>
+<div id="land"><div class="in"><h1><b>100</b><span>дней<br>на СВО</span></h1><p>Игра выживания в 3D. Каждый день выбираешь действие, каждую ночь приходит событие. Держи шкалы выше нуля, сбивай дроны тапами и продержись до сотого дня.</p><button id="go">Играть</button><button id="rc">Режим съёмки для TikTok</button><small>Игра вымышленная: имена и события условны. Если тормозит внутри TikTok, открой ссылку в обычном браузере.</small></div></div>
+<div id="modal"><h2 id="mt"></h2><p id="md"></p><div id="mb"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),cv=$('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,1,.1,200),col=new THREE.Color(),nightCol=new THREE.Color(0x05080c),dayCol=new THREE.Color(0x7d8a8f);
+sc.background=new THREE.Color();const fog=new THREE.FogExp2(0x7d8a8f,.03);sc.fog=fog;
+const hemi=new THREE.HemisphereLight(0xb4c0d0,0x2a2418,.6),sun=new THREE.DirectionalLight(0xffe0b0,1);
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+const sh=sun.shadow.camera;sh.left=sh.bottom=-18;sh.right=sh.top=18;sh.far=90;sh.updateProjectionMatrix();
+const fire=new THREE.PointLight(0xff8c3a,2,16),flashL=new THREE.PointLight(0xffa060,0,90);
+fire.position.set(0,1.8,1);sc.add(hemi,sun,fire,flashL);
+const B=(g,c,x,y,z,ry=0,cs=true)=>{const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,roughness:1,flatShading:true}));m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=cs;m.receiveShadow=true;sc.add(m);return m};
+const BG=THREE.BoxGeometry,CG=THREE.CylinderGeometry,SG=THREE.SphereGeometry;
+// земля
+const gg=new THREE.PlaneGeometry(90,90,45,45);gg.rotateX(-Math.PI/2);
+const gp=gg.attributes.position;
+for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i),d=Math.hypot(x,z);gp.setY(i,d<8?0:Math.min(1,(d-8)/10)*(Math.sin(x*.4)*Math.cos(z*.35)*.8+Math.random()*.4))}
+gg.computeVertexNormals();
+const ground=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({color:0x4a4a32,roughness:1,flatShading:true}));ground.receiveShadow=true;sc.add(ground);
+for(let i=0;i<9;i++){const a=Math.random()*6.28,r=4.5+Math.random()*4,c=B(new THREE.CircleGeometry(1+Math.random()*1.6,14),0x1b1912,Math.sin(a)*r,.05,Math.cos(a)*r,0,false);c.rotation.x=-Math.PI/2}
+B(new BG(15,.1,1.4),0x4a3a26,0,.05,-3.3,0,false);
+// мешки с песком (растут с укреплениями)
+const NB=120,bm=new THREE.InstancedMesh(new BG(1,.4,.6),new THREE.MeshStandardMaterial({color:0x8f7f58,roughness:1}),NB),mt=new THREE.Matrix4();
+for(let i=0;i<NB;i++){const L=i/30|0,j=i%30;mt.makeRotationY((Math.random()-.5)*.12);mt.setPosition(-7+(j>>1)+(L%2)*.5,.2+L*.4,-4-(j%2)*.6);bm.setMatrixAt(i,mt)}
+bm.castShadow=bm.receiveShadow=true;bm.frustumCulled=false;sc.add(bm);
+// лагерь
+B(new CG(.45,.5,.9,10),0x2a2a2a,0,.45,1);
+const flame=new THREE.Mesh(new THREE.ConeGeometry(.3,.9,7),new THREE.MeshBasicMaterial({color:0xffa030}));flame.position.set(0,1.3,1);sc.add(flame);
+B(new THREE.ConeGeometry(2.6,2.2,4),0x55603f,-5.2,1.1,3.2,.8);
+B(new THREE.ConeGeometry(2,1.8,4),0x4b5340,5.6,.9,3.6,.4);
+B(new BG(4,1.5,3),0x3b3226,-6.5,.75,-1);
+const cr=[];for(let i=0;i<6;i++)cr.push(B(new BG(.8,.6,.6),i%2?0x6b5a3a:0x45503a,3+(i%3)*.9,.3+(i>2?.6:0),1.8+(i>2?.15:0),i*.3));
+for(let i=0;i<22;i++){const h=3+Math.random()*3,a=Math.random()*6.28,r=13+Math.random()*22,x=Math.sin(a)*r,z=Math.cos(a)*r;B(new CG(.08,.22,h,6),0x2a2217,x,h/2+.4,z,0,false);const b=B(new CG(.03,.07,1.7,5),0x2a2217,x+.6,h*.7,z,0,false);b.rotation.z=-1}
+function man(c,x,z){const g=new THREE.Group(),M=(geo,cc,px,py,pz)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:cc,roughness:1}));m.position.set(px,py,pz);m.castShadow=true;g.add(m)};
+M(new BG(.5,.7,.3),c,0,1,0);M(new BG(.4,.6,.26),0x2d3126,0,.3,0);M(new SG(.17,10,8),0xd2a584,0,1.5,0);M(new SG(.2,10,6,0,6.283,0,1.6),0x3a4130,0,1.55,0);M(new BG(.08,.08,.9),0x161616,.3,1,.25);
+g.position.set(x,0,z);g.rotation.y=g.userData.r=Math.atan2(-x,1-z);sc.add(g);return g}
+const W=[man(0x55603f,-1.9,1.9),man(0x6a6a52,1.8,.2),man(0x4b5340,.2,3)];
+// осадки
+const NP=1400,pg=new THREE.BufferGeometry(),pa=new Float32Array(NP*3);
+for(let i=0;i<NP;i++){pa[i*3]=(Math.random()-.5)*50;pa[i*3+1]=Math.random()*20;pa[i*3+2]=(Math.random()-.5)*50}
+pg.setAttribute('position',new THREE.BufferAttribute(pa,3));
+const pm=new THREE.PointsMaterial({color:0xaec4d6,size:.07,transparent:true,opacity:.7,depthWrite:false}),pts=new THREE.Points(pg,pm);pts.frustumCulled=false;sc.add(pts);
+// состояние
+const SN=['Осень','Зима','Весна'],WX=[[0x9fb6c9,.07,14,.7,.03,0x7d8a8f,0x4a4a32],[0xffffff,.16,1.8,.9,.032,0xb8c2c9,0xcfd6dc],[0xc9c9b0,.1,.4,.3,.045,0xa4ab98,0x55603a]];
+let wsp=14,tod=.7,tgt=.7,flash=0,shake=0,az=.8,pt=.42,rad=15,dn=null,DM=null,busy=false,over=true,le=-1,AC;
+const S={},sea=()=>S.day<34?0:S.day<67?1:2,cl=v=>Math.max(0,Math.min(100,Math.round(v)));
+function wx(){const w=WX[sea()];pm.color.setHex(w[0]);pm.size=w[1];wsp=w[2];pm.opacity=w[3];fog.density=w[4];dayCol.setHex(w[5]);ground.material.color.setHex(w[6])}
+function snd(v){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();const n=AC.sampleRate*.9|0,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.type='lowpass';f.frequency.value=240;g.gain.value=v;s.buffer=b;s.connect(f);f.connect(g);g.connect(AC.destination);s.start()}catch(e){}}
+// взрывы
+const fx=[];
+function explode(x,y,z,s){const m=new THREE.Mesh(new SG(1,10,8),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.95})),k=new THREE.Mesh(new SG(1,8,6),new THREE.MeshBasicMaterial({color:0x2a2a2a,transparent:true,opacity:.6}));
+m.position.set(x,y,z);k.position.set(x,y,z);sc.add(m,k);fx.push({m,k,t:0,s,y});
+flashL.position.set(x,y+1.5,z);flash=Math.max(flash,s);shake=Math.max(shake,.7*s);snd(.5*s);if(navigator.vibrate)navigator.vibrate(35)}
+function boom(n){for(let i=0;i<n;i++)setTimeout(()=>{const a=Math.random()*6.28,r=5+Math.random()*7;explode(Math.sin(a)*r,.6,Math.cos(a)*r,1.1)},i*450)}
+// дроны
+function mkDrone(){const g=new THREE.Group();g.add(new THREE.Mesh(new BG(.7,.18,.7),new THREE.MeshStandardMaterial({color:0x22262a})));
+for(const [a,c] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const r=new THREE.Mesh(new CG(.32,.32,.03,10),new THREE.MeshBasicMaterial({color:0x99a2aa,transparent:true,opacity:.5}));r.position.set(a*.5,.12,c*.5);g.add(r)}
+const l=new THREE.Mesh(new SG(.1,6,5),new THREE.MeshBasicMaterial({color:0xff2a2a}));l.position.y=-.1;g.add(l);return g}
+function dronesFight(n){return new Promise(res=>{DM={res,n,down:0,hit:0,t:0,list:[]};
+for(let i=0;i<n;i++){const d=mkDrone(),a=Math.random()*6.28;d.scale.setScalar(1.8);d.position.set(Math.sin(a)*34,9+Math.random()*5,Math.cos(a)*34);d.visible=false;d.userData={a,dl:i*1.2+.6,dead:0};sc.add(d);DM.list.push(d)}
+$('tip').style.display='block';$('tip').textContent='Тапай по дронам — каждый выстрел тратит боезапас'})}
+function droneTick(dt){if(!DM)return;DM.t+=dt;const tg=new THREE.Vector3(0,1.5,0);
+for(const d of DM.list){const u=d.userData;if(u.dead||DM.t<u.dl)continue;d.visible=true;const v=tg.clone().sub(d.position);if(v.length()<2.8){u.dead=1;d.visible=false;DM.hit++;explode(d.position.x,1,d.position.z,1.2);continue}d.position.addScaledVector(v.normalize(),4.4*dt);d.position.y+=Math.sin(DM.t*6+u.a)*.02;d.rotation.y+=dt*4}
+if(DM.list.every(d=>d.userData.dead)){const r=DM;DM=null;$('tip').style.display='none';r.list.forEach(d=>sc.remove(d));const dmg=r.hit*Math.max(3,Math.round(10-S.fort*.06));ch({hp:-dmg,fort:-r.hit*2,mor:r.hit?-4:6});r.res('Сбито дронов: '+r.down+' из '+r.n+'. '+(r.hit?'Прорвалось: '+r.hit+', потери: −'+dmg+' здоровья.':'Лагерь цел — отряд воспрянул духом.'))}}
+function shoot(x,y){if(!DM)return;if(S.ammo<=0){$('tip').textContent='Боезапас закончился!';return}ch({ammo:-1});let b=null,bd=70;
+for(const d of DM.list){if(d.userData.dead||!d.visible)continue;const v=d.position.clone().project(cam),dd=Math.hypot((v.x+1)/2*innerWidth-x,(1-v.y)/2*innerHeight-y);if(dd<bd){bd=dd;b=d}}
+if(b){b.userData.dead=1;b.visible=false;DM.down++;explode(b.position.x,b.position.y,b.position.z,.5)}else snd(.08)}
+// камера и ввод
+function rs(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();rad=innerWidth<innerHeight?20:15}
+addEventListener('resize',rs);rs();
+cv.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,m:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-dn.x,dy=e.clientY-dn.y;dn.m+=Math.abs(dx)+Math.abs(dy);dn.x=e.clientX;dn.y=e.clientY;az-=dx*.006;pt=Math.max(.12,Math.min(1.1,pt+dy*.004))});
+cv.addEventListener('pointerup',e=>{if(dn&&dn.m<8){if(REC)unrec();else shoot(e.clientX,e.clientY)}dn=null});
+cv.addEventListener('pointercancel',()=>{dn=null});
+// интерфейс
+const K=[['hp','Здоровье','#c94c3d'],['mor','Дух','#d9a441'],['food','Провизия','#8fae5a'],['ammo','Боезапас','#7f9bb0'],['fort','Укрепления','#a08a6a']];
+K.forEach(([k,n,c])=>$('st').insertAdjacentHTML('beforeend','<div class="s"><small>'+n+'</small><div class="bar"><i id="b_'+k+'" style="background:'+c+'"></i></div></div>'));
+function hud(){$('dl').innerHTML='<b>День '+S.day+' из 100</b><span>'+SN[sea()]+'</span>';$('pf').style.width=S.day+'%';
+K.forEach(([k])=>$('b_'+k).style.width=S[k]+'%');
+$('hud').style.boxShadow=S.hp<25||S.mor<20?'0 0 0 2px #c94c3d':'none';
+bm.count=Math.round(S.fort/100*NB);cr.forEach((c,i)=>c.visible=i<Math.ceil((S.food+S.ammo)/34))}
+function ch(o){for(const k in o)S[k]=cl(S[k]+o[k]);hud()}
+function show(t,d,bt){$('mt').textContent=t;$('md').textContent=d;const b=$('mb');b.innerHTML='';for(const [l,f] of bt){const x=document.createElement('button');x.textContent=l;x.onclick=f;b.appendChild(x)}$('modal').style.display='flex'}
+const hide=()=>{$('modal').style.display='none'},log=t=>{$('log').textContent=t};
+// действия дня
+const A=[
+['Отдых','восстановить силы',()=>{ch({hp:12,mor:4,food:-3});return 'Поспали несколько часов, согрелись у огня.'}],
+['Копать окопы','+ укрепления',()=>{ch({fort:10,mor:-3,food:-5});return 'Весь день с лопатой. Брустверы выросли.'}],
+['Поиск припасов','риск, но + запасы',()=>{if(Math.random()<.65){ch({food:18,ammo:12,mor:2});return 'Нашли брошенные ящики: еда и патроны.'}ch({hp:-14,mor:-5,ammo:-3});boom(2);return 'Вылазка вышла боком: вернулись ни с чем и с потерями.'}],
+['Письмо домой','+ дух',()=>{ch({mor:14,food:-2});return 'Пара строк домой — и на душе легче.'}]];
+A.forEach((a,i)=>{const b=document.createElement('button');b.innerHTML=a[0]+'<small>'+a[1]+'</small>';b.onclick=()=>act(i);$('ab').appendChild(b)});
+// ночные события
+const E=[
+['Обстрел','Артиллерия работает по позициям. Земля дрожит, с бруствера сыплется песок.',[
+['Укрыться в блиндаже',()=>{const d=Math.max(2,Math.round(26-S.fort*.22));ch({hp:-d,fort:-4});boom(3);return 'Переждали в укрытии. Потери: −'+d+' здоровья, часть бруствера осыпалась.'}],
+['Прикрыть товарища',()=>{const d=Math.max(4,Math.round(34-S.fort*.22));ch({hp:-d,mor:10});boom(3);return 'Вы вытащили товарища из-под огня. Цена: −'+d+' здоровья, зато дух крепче.'}]]],
+['Налёт дронов','Над позициями — тонкий гул. Несколько дронов идут на лагерь.',[
+['К бою! Тапай по дронам',()=>dronesFight(3+(S.day/25|0))],
+['Укрыться и переждать',()=>{const d=Math.max(4,Math.round(20-S.fort*.12));ch({hp:-d,fort:-6,mor:-5});boom(3);return 'Дроны отработали по лагерю. Потери: −'+d+' здоровья.'}]]],
+['Колонна снабжения','По рации: колонна с грузом на подходе, но дорога простреливается.',[
+['Встретить колонну',()=>{if(S.fort>=30||Math.random()<.6){ch({food:26,ammo:20,mor:4});return 'Колонна дошла. Провизия и боезапас пополнены.'}ch({hp:-12,food:10,ammo:8});boom(1);return 'Колонну обстреляли на подходе. Часть груза спасена, вы ранены.'}],
+['Не высовываться',()=>{ch({food:10,ammo:6});return 'Забрали лишь то, что оставили у дороги.'}]]],
+['Раненый','Один из бойцов ранен и не может идти сам.',[
+['Оказать помощь',()=>{ch({food:-3,hp:-3,mor:9});return 'Раненого удалось стабилизировать до эвакуации. Вы вымотаны, но не зря.'}],
+['Вызвать эвакуацию',()=>{ch({ammo:-6,mor:3});return 'Эвакуация пришла быстро, но пришлось тратить боезапас на прикрытие.'}]]],
+['Непогода',()=>['Затяжной ливень заливает окопы.','Мороз и метель. Все жмутся к огню.','Туман и оттепель — всё раскисло.'][sea()],[
+['Укрепить блиндаж',()=>{ch({fort:6,mor:-2,food:-3});return 'Работали всю ночь. Крыша держит.'}],
+['Переждать',()=>{ch({hp:-8,mor:-4});return 'Промокли и промёрзли. Ночь вышла тяжёлой.'}]]],
+['Письмо из дома','Связь ненадолго появилась: пришли сообщения от близких.',[
+['Ответить сразу',()=>{ch({mor:14});return 'Вы написали ответ. Дом стал чуть ближе.'}],
+['Прочитать вслух отряду',()=>{ch({mor:9,hp:3});return 'Читали вслух. Смеялись впервые за неделю.'}]]],
+['Ночь тишины','Ни выстрела. Подозрительно, но можно выдохнуть.',[
+['Выспаться',()=>{ch({hp:14,mor:6});return 'Выспались. Редкая роскошь.'}],
+['Чистить оружие и позиции',()=>{ch({ammo:4,fort:5,mor:2});return 'Оружие и позиции приведены в порядок.'}]]],
+['Шорохи в темноте','Дозорный слышит движение на нейтральной полосе.',[
+['Открыть огонь',()=>{ch({ammo:-10,mor:3});boom(1);return 'Короткая перестрелка в темноте. Всё стихло.'}],
+['Затаиться',()=>{if(Math.random()<.5){ch({mor:-3});return 'Тени прошли стороной.'}ch({hp:-12,fort:-4});boom(2);return 'Вас всё же заметили. Пришлось отбиваться.'}]]],
+['Предел сил','Один из бойцов говорит, что больше не может.',[
+['Поговорить по душам',()=>{ch({mor:8,food:-2});return 'Просидели до рассвета. Стало легче — обоим.'}],
+['Приказать держаться',()=>{ch({mor:-7,fort:5});return 'Он остался на посту. Но разговоров стало меньше.'}]]]];
+const MS={25:'Двадцать пять дней. Четверть пути позади.',50:'Пятьдесят дней. Половина — и половина сил.',75:'Семьдесят пять. Впереди последний отрезок.',100:'Сотый день. Осталось пережить его.'};
+function pick(){let i;do{i=Math.random()<Math.min(.35,.12+S.day/250)?1:Math.random()*E.length|0}while(i==le);le=i;return E[i]}
+function act(i){if(busy||over)return;busy=true;$('ab').style.display='none';log(A[i][2]());setTimeout(night,2400)}
+function night(){tgt=.06;setTimeout(()=>{const e=pick(),d=typeof e[1]=='function'?e[1]():e[1];log('Наступила ночь…');
+show('Ночь: '+e[0],d,e[2].map(([l,f])=>[l,()=>{hide();Promise.resolve(f()).then(t=>show('Итог ночи',t,[['Новый день',next]]))}]))},1600)}
+function end(t,d,w){over=true;tgt=w?1:.08;$('ab').style.display='none';log('');show(t,d,[['Сыграть снова',start]])}
+function next(){hide();ch({food:-7,mor:sea()==1?-4:-2});if(S.food<=0)ch({hp:-12,mor:-5});if(sea()==1&&S.fort<30)ch({hp:-5});
+if(S.hp<=0)return end('Вы не пережили эту ночь','Здоровье исчерпано. Продержались дней: '+S.day+' из 100.');
+if(S.mor<=0)return end('Силы на исходе','Дух сломлен — больше нет сил продолжать. Продержались дней: '+S.day+' из 100.');
+if(S.day>=100)return end('100 дней позади','Вы дожили до конца. Здоровье: '+S.hp+', дух: '+S.mor+'. Сто дней — это очень много.',1);
+S.day++;wx();hud();tgt=1;log(MS[S.day]||'Новый день. Чем займёмся?');busy=false;$('ab').style.display='grid'}
+function reset(){Object.assign(S,{day:1,hp:100,mor:70,food:60,ammo:50,fort:20});busy=false;le=-1;wx();hud()}
+function start(){document.body.classList.remove('land');snd(.001);reset();over=false;hide();tgt=1;$('acts').style.display='flex';$('ab').style.display='grid';log('День 1. Окоп, костёр и отряд, который держится вместе. Нужно продержаться сто дней.')}
+// цикл
+let REC=0,rt=0,rn=0;
+function rec(){document.body.classList.remove('land');snd(.001);hide();REC=1;rt=0;rn=1;$('acts').style.display='none';document.body.classList.add('rec')}
+function unrec(){REC=0;document.body.classList.remove('rec');tgt=1;intro()}
+let last=0,T=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000||.016);last=now;T+=dt;
+tod+=(tgt-tod)*Math.min(1,dt*1.5);
+sun.intensity=.12+.95*tod;hemi.intensity=.2+.5*tod;sun.position.set(9,6+22*tod,12);
+col.copy(nightCol).lerp(dayCol,tod);sc.background.copy(col);fog.color.copy(col);
+const fl=.85+Math.sin(T*17)*.1+Math.random()*.1;fire.intensity=2.4*fl;flame.scale.set(1,fl*1.15,1);
+W.forEach((m,i)=>{m.position.y=Math.sin(T*1.6+i*2)*.02;m.rotation.y=m.userData.r+Math.sin(T*.5+i)*.08});
+const se=sea(),a=pg.attributes.position,ar=a.array;
+for(let i=0;i<NP;i++){const j=i*3;ar[j+1]-=wsp*dt*(.7+(i%7)*.07);if(ar[j+1]<0)ar[j+1]=20;if(se==1)ar[j]+=Math.sin(T+i)*dt*.5}
+a.needsUpdate=true;
+flash*=Math.pow(.03,dt);flashL.intensity=flash*9;shake*=Math.pow(.02,dt);
+if(!DM&&Math.random()<dt*.12){flashL.position.set((Math.random()-.5)*90,6,-35-Math.random()*20);flash=Math.max(flash,.5)}
+for(let i=fx.length-1;i>=0;i--){const q=fx[i];q.t+=dt;const k=q.t/1.6;q.m.scale.setScalar(.4+Math.min(1,q.t/.5)*2.4*q.s);q.m.material.opacity=Math.max(0,.95-q.t*1.8);q.k.scale.setScalar(.6+k*3.2*q.s);q.k.position.y=q.y+k*3;q.k.material.opacity=Math.max(0,.6*(1-k));if(k>=1){sc.remove(q.m,q.k);fx.splice(i,1)}}
+if(!dn)az+=dt*.04;
+if(REC){rt+=dt;az+=dt*.12;pt=.3+Math.sin(rt*.35)*.1;tgt=Math.sin(rt*.22)>-.2?1:.06;
+if(rt>rn&&!DM){rn=rt+2+Math.random()*3;if(Math.random()<.4)dronesFight(3);else boom(1+(Math.random()*3|0))}
+if(DM)for(const d of DM.list){if(d.visible&&!d.userData.dead&&Math.random()<dt*.7){d.userData.dead=1;d.visible=false;DM.down++;explode(d.position.x,d.position.y,d.position.z,.5)}}}
+const c=Math.cos(pt);cam.position.set(Math.sin(az)*c*rad+(Math.random()-.5)*shake,1.5+Math.sin(pt)*rad+(Math.random()-.5)*shake,Math.cos(az)*c*rad);cam.lookAt(0,1.2,0);
+droneTick(dt);R.render(sc,cam)}
+reset();
+function intro(){hide();document.body.classList.add('land')}
+$('go').onclick=start;$('rc').onclick=rec;
+const _o=()=>show('100 дней','СВО · симулятор выживания. Днём выбери действие — ночью случится событие. Держи шкалы выше нуля и продержись 100 дней. Камера — свайп, по дронам — тап. Игра вымышленная: имена и события условны.',[['Начать',start],['Режим съёмки для TikTok',rec]]);intro();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
